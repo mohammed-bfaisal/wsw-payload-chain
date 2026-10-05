@@ -1,0 +1,3 @@
+{"label": "TWIN (private all_repos twin, satsim nasa-plan-16-satsim 33b1c46)", "date": "2026-10-05",
+ "command": "satsim.scenario.all_repos.probe_one(spec E3, build_twin(all_repos.yaml twin), ROOT, 120)",
+ "row": {"exp": "E3", "repo": "wsw-payload-chain", "probe": "payload link 7730: capture job with JPEG + ADCS state", "status": "PASS", "reason": "given twin: job 1 decoded (151653 B JPEG, ADCS q+w); chain SIMULATED: 151653 B JPEG to ground, SHA-256 match, ADCS q/w unchanged; e03 TWIN: now+15 s released 0.0 ms after tag (step 10 ms), job t_exposure 15.00 (tag 15.00), JPEG 151002 B + ADCS", "wall_s": 4.34}}

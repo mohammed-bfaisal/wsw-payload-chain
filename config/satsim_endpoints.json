@@ -1,0 +1,410 @@
+{
+  "schema": 1,
+  "endpoints": [
+    {
+      "name": "control",
+      "experiments": [],
+      "transport": "tcp",
+      "protocol": "satsim-control-jsonl",
+      "host": "127.0.0.1",
+      "port": 7700,
+      "path": null,
+      "description": "twin control: warp, pause, step, jump, faults (one JSON object per line)",
+      "extra": {},
+      "address": "tcp://127.0.0.1:7700"
+    },
+    {
+      "name": "bus",
+      "experiments": [],
+      "transport": "zmq-pub",
+      "protocol": "satsim-sample-v1",
+      "host": "127.0.0.1",
+      "port": 7701,
+      "path": null,
+      "description": "every sample as [topic, JSON header, bulk] multipart",
+      "extra": {},
+      "address": "tcp://127.0.0.1:7701"
+    },
+    {
+      "name": "rtl_tcp",
+      "experiments": [
+        1,
+        2
+      ],
+      "transport": "tcp",
+      "protocol": "rtl_tcp",
+      "host": "127.0.0.1",
+      "port": 1234,
+      "path": null,
+      "description": "RTL-SDR over TCP (12-byte RTL0 header, uint8 IQ)",
+      "extra": {
+        "hint": "rtl_tcp=127.0.0.1:1234 (gr-osmosdr) / RtlSdrTcpClient(hostname='127.0.0.1', port=1234)"
+      },
+      "address": "tcp://127.0.0.1:1234"
+    },
+    {
+      "name": "iq_zmq",
+      "experiments": [
+        2
+      ],
+      "transport": "zmq-pub",
+      "protocol": "raw-complex64",
+      "host": "127.0.0.1",
+      "port": 5555,
+      "path": null,
+      "description": "raw complex64 blocks, no header (wsw-amc-classifier --source zmq)",
+      "extra": {
+        "hint": "amc live --source zmq --endpoint tcp://127.0.0.1:5555"
+      },
+      "address": "tcp://127.0.0.1:5555"
+    },
+    {
+      "name": "bno055_i2c",
+      "experiments": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "transport": "tcp",
+      "protocol": "satsim-i2c-v1",
+      "host": "127.0.0.1",
+      "port": 7710,
+      "path": null,
+      "description": "BNO055 I2C transactions over TCP (addr 0x28)",
+      "extra": {
+        "i2c_addr": 40
+      },
+      "address": "tcp://127.0.0.1:7710"
+    },
+    {
+      "name": "bno055_uart",
+      "experiments": [
+        7,
+        8,
+        9,
+        10
+      ],
+      "transport": "tcp",
+      "protocol": "bno055-uart",
+      "host": "127.0.0.1",
+      "port": 7711,
+      "path": null,
+      "description": "BNO055 UART protocol (0xAA start, 0xBB/0xEE responses) over TCP",
+      "extra": {},
+      "address": "tcp://127.0.0.1:7711"
+    },
+    {
+      "name": "mlx90640_i2c",
+      "experiments": [
+        12,
+        13
+      ],
+      "transport": "tcp",
+      "protocol": "satsim-i2c-v1",
+      "host": "127.0.0.1",
+      "port": 7712,
+      "path": null,
+      "description": "MLX90640 I2C transactions over TCP (addr 0x33)",
+      "extra": {
+        "i2c_addr": 51
+      },
+      "address": "tcp://127.0.0.1:7712"
+    },
+    {
+      "name": "camera_mjpeg",
+      "experiments": [
+        11,
+        13
+      ],
+      "transport": "tcp",
+      "protocol": "satsim-frame-v1",
+      "host": "127.0.0.1",
+      "port": 7713,
+      "path": null,
+      "description": "RGB frames: 4-byte length + JPEG, timestamp in the bus header",
+      "extra": {},
+      "address": "tcp://127.0.0.1:7713"
+    },
+    {
+      "name": "camera_v4l2",
+      "experiments": [
+        11,
+        13
+      ],
+      "transport": "v4l2",
+      "protocol": "v4l2loopback",
+      "host": "127.0.0.1",
+      "port": null,
+      "path": "/dev/video42",
+      "description": "Linux only: v4l2loopback device fed by `satsim camera --v4l2`",
+      "extra": {},
+      "address": "v4l2:/dev/video42"
+    },
+    {
+      "name": "thermal_frames",
+      "experiments": [
+        12,
+        13
+      ],
+      "transport": "zmq-pub",
+      "protocol": "satsim-sample-v1",
+      "host": "127.0.0.1",
+      "port": 7714,
+      "path": null,
+      "description": "MLX90640 frame-level fallback (ThermalFrame samples)",
+      "extra": {},
+      "address": "tcp://127.0.0.1:7714"
+    },
+    {
+      "name": "cltu_uplink",
+      "experiments": [
+        4
+      ],
+      "transport": "tcp",
+      "protocol": "cltu-stream",
+      "host": "127.0.0.1",
+      "port": 7720,
+      "path": null,
+      "description": "CLTU bytes in, spacecraft-side decoder replies with a JSON verdict line",
+      "extra": {},
+      "address": "tcp://127.0.0.1:7720"
+    },
+    {
+      "name": "obdh_tc",
+      "experiments": [
+        5
+      ],
+      "transport": "tcp",
+      "protocol": "jsonl-tc",
+      "host": "127.0.0.1",
+      "port": 5005,
+      "path": null,
+      "description": "JSON-line telecommand socket (wsw-obdh scripts/inject_tc.py)",
+      "extra": {},
+      "address": "tcp://127.0.0.1:5005"
+    },
+    {
+      "name": "hk",
+      "experiments": [
+        5
+      ],
+      "transport": "zmq-pub",
+      "protocol": "satsim-sample-v1",
+      "host": "127.0.0.1",
+      "port": 7721,
+      "path": null,
+      "description": "housekeeping parameters (HkParam samples)",
+      "extra": {},
+      "address": "tcp://127.0.0.1:7721"
+    },
+    {
+      "name": "cortex_monitoring",
+      "experiments": [
+        6
+      ],
+      "transport": "tcp",
+      "protocol": "cop1-icd",
+      "host": "127.0.0.1",
+      "port": 3100,
+      "path": null,
+      "description": "COP-1 monitoring",
+      "extra": {},
+      "address": "tcp://127.0.0.1:3100"
+    },
+    {
+      "name": "cortex_control",
+      "experiments": [
+        6
+      ],
+      "transport": "tcp",
+      "protocol": "cop1-icd",
+      "host": "127.0.0.1",
+      "port": 3101,
+      "path": null,
+      "description": "COP-1 control (one client)",
+      "extra": {},
+      "address": "tcp://127.0.0.1:3101"
+    },
+    {
+      "name": "cortex_tc",
+      "experiments": [
+        6
+      ],
+      "transport": "tcp",
+      "protocol": "cop1-icd",
+      "host": "127.0.0.1",
+      "port": 3120,
+      "path": null,
+      "description": "COP-1 TC data: FOP-1 AD/BD, directives",
+      "extra": {},
+      "address": "tcp://127.0.0.1:3120"
+    },
+    {
+      "name": "cortex_tm",
+      "experiments": [
+        6
+      ],
+      "transport": "tcp",
+      "protocol": "crt-icd",
+      "host": "127.0.0.1",
+      "port": 3070,
+      "path": null,
+      "description": "CRT telemetry (real-time and offline)",
+      "extra": {},
+      "address": "tcp://127.0.0.1:3070"
+    },
+    {
+      "name": "crt_monitoring",
+      "experiments": [
+        6
+      ],
+      "transport": "tcp",
+      "protocol": "crt-icd",
+      "host": "127.0.0.1",
+      "port": 3000,
+      "path": null,
+      "description": "CRT monitoring tables",
+      "extra": {},
+      "address": "tcp://127.0.0.1:3000"
+    },
+    {
+      "name": "crt_control",
+      "experiments": [
+        6
+      ],
+      "transport": "tcp",
+      "protocol": "crt-icd",
+      "host": "127.0.0.1",
+      "port": 3001,
+      "path": null,
+      "description": "CRT configuration and special commands",
+      "extra": {},
+      "address": "tcp://127.0.0.1:3001"
+    },
+    {
+      "name": "crt_tc",
+      "experiments": [
+        6
+      ],
+      "transport": "tcp",
+      "protocol": "crt-icd",
+      "host": "127.0.0.1",
+      "port": 3020,
+      "path": null,
+      "description": "CRT satellite TC requests and instructions",
+      "extra": {},
+      "address": "tcp://127.0.0.1:3020"
+    },
+    {
+      "name": "crt_sim",
+      "experiments": [
+        6
+      ],
+      "transport": "tcp",
+      "protocol": "crt-icd",
+      "host": "127.0.0.1",
+      "port": 3021,
+      "path": null,
+      "description": "CRT simulated data (TMS-1, LAN mode)",
+      "extra": {},
+      "address": "tcp://127.0.0.1:3021"
+    },
+    {
+      "name": "crt_ranging",
+      "experiments": [
+        6
+      ],
+      "transport": "tcp",
+      "protocol": "crt-icd",
+      "host": "127.0.0.1",
+      "port": 3034,
+      "path": null,
+      "description": "CRT ranging requests (RNG)",
+      "extra": {},
+      "address": "tcp://127.0.0.1:3034"
+    },
+    {
+      "name": "crt_meas",
+      "experiments": [
+        6
+      ],
+      "transport": "tcp",
+      "protocol": "crt-icd",
+      "host": "127.0.0.1",
+      "port": 3035,
+      "path": null,
+      "description": "CRT ranging measurements (MEAS)",
+      "extra": {},
+      "address": "tcp://127.0.0.1:3035"
+    },
+    {
+      "name": "crt_spectrum",
+      "experiments": [
+        6
+      ],
+      "transport": "tcp",
+      "protocol": "crt-icd",
+      "host": "127.0.0.1",
+      "port": 3050,
+      "path": null,
+      "description": "CRT spectrum analysis (SPA)",
+      "extra": {},
+      "address": "tcp://127.0.0.1:3050"
+    },
+    {
+      "name": "crt_doppler",
+      "experiments": [
+        6
+      ],
+      "transport": "tcp",
+      "protocol": "crt-icd",
+      "host": "127.0.0.1",
+      "port": 3060,
+      "path": null,
+      "description": "CRT Doppler / phase / signal strength",
+      "extra": {},
+      "address": "tcp://127.0.0.1:3060"
+    },
+    {
+      "name": "crt_doppler_comp",
+      "experiments": [
+        6
+      ],
+      "transport": "tcp",
+      "protocol": "crt-icd",
+      "host": "127.0.0.1",
+      "port": 3065,
+      "path": null,
+      "description": "CRT Doppler compensation tables",
+      "extra": {},
+      "address": "tcp://127.0.0.1:3065"
+    },
+    {
+      "name": "payload_link",
+      "experiments": [
+        3
+      ],
+      "transport": "tcp",
+      "protocol": "jsonl-payload",
+      "host": "127.0.0.1",
+      "port": 7730,
+      "path": null,
+      "description": "OBC <-> payload computer over a simulated WiFi link with handover",
+      "extra": {},
+      "address": "tcp://127.0.0.1:7730"
+    },
+    {
+      "name": "gui",
+      "experiments": [],
+      "transport": "tcp",
+      "protocol": "http",
+      "host": "127.0.0.1",
+      "port": 7780,
+      "path": null,
+      "description": "3D/2D web GUI, served locally",
+      "extra": {},
+      "address": "tcp://127.0.0.1:7780"
+    }
+  ]
+}

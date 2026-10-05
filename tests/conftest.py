@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 import os
+import sys
 
 import pytest
 
 os.environ.setdefault("PYTHONUTF8", "1")
+
+# PC_NO_SATSIM=1 hides satsim even where it is installed (editable install on the dev laptop), to prove that the
+# whole suite passes without it: `PC_NO_SATSIM=1 python -m pytest -q`.
+if os.environ.get("PC_NO_SATSIM"):
+    for _m in ("satsim", "satsim_client"):
+        sys.modules[_m] = None  # type: ignore[assignment]   # import -> ImportError
 
 
 @pytest.fixture
