@@ -40,3 +40,22 @@ def test_web_view_end_to_end(tmp_path):
         ground.stop()
         obc.stop()
         time.sleep(0.05)
+
+
+def test_query_string_on_page_and_theme_override(tmp_path):
+    """Regression: '/?theme=dark' must serve the page (it returned 404 before the path was split)."""
+    from payload_chain.common import config as C
+    from payload_chain.runtime import GroundRuntime
+
+    cfg = C.load().replace(obc_tmtc_port=1, ground_downlink_port=0)     # no OBC: the page must still render
+    ground = GroundRuntime(cfg, tmp_path).start()
+    web = WebView(ground, "127.0.0.1", 0).start()
+    try:
+        for q in ("/?theme=dark", "/?theme=light", "/index.html?x=1"):
+            page = urllib.request.urlopen(f"http://127.0.0.1:{web.port}{q}", timeout=5).read().decode()
+            assert "data-theme" in page and "Payload chain" in page
+        st = console.get_state(f"http://127.0.0.1:{web.port}")
+        assert st["link"]["tmtc"] is False and st["images"] == []           # empty state, link shown as down
+    finally:
+        web.stop()
+        ground.stop()

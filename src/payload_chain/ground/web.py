@@ -15,6 +15,7 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
+from urllib.parse import urlsplit
 
 from ..common import logs
 
@@ -63,6 +64,8 @@ td{padding:2px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabu
 canvas{width:100%;height:160px;display:block} .empty{color:var(--muted);padding:24px;text-align:center}
 button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
 ul{margin:0;padding-left:18px;max-height:180px;overflow:auto} small{color:var(--muted)}
+li.empty{list-style:none;padding:8px 0;text-align:left} .lg{font-size:12px;color:var(--muted);margin:2px 0 6px}
+.lg b{font-weight:600;margin-right:10px} .c1{color:var(--p1)} .c2{color:var(--p2)} .c3{color:var(--p3)} .c4{color:var(--p4)}
 </style></head><body>
 <header><h1>Payload chain - ground segment</h1>
 <span class="pill" id="link">TMTC: ?</span><span class="pill" id="chan">channel: ?</span>
@@ -71,19 +74,20 @@ ul{margin:0;padding-left:18px;max-height:180px;overflow:auto} small{color:var(--
 </header><main>
 <section><h2>Latest image</h2><div id="img"><div class="empty">No image received yet. Press "Image in 15 s".</div></div>
 <table id="adcs"></table></section>
-<section><h2>Live telemetry: body rates (deg/s)</h2><canvas id="rates"></canvas>
-<h2>Attitude quaternion (w x y z)</h2><canvas id="quat"></canvas><small id="tmsrc"></small></section>
+<section><h2>Live telemetry: body rates (deg/s)</h2><div class="lg"><b class="c1">x</b><b class="c2">y</b><b class="c3">z</b></div><canvas id="rates"></canvas>
+<h2>Attitude quaternion</h2><div class="lg"><b class="c1">w</b><b class="c2">x</b><b class="c3">y</b><b class="c4">z</b></div><canvas id="quat"></canvas><small id="tmsrc"></small></section>
 <section><h2>Command acknowledgements</h2><ul id="acks"><li class="empty">None yet.</li></ul></section>
 <section><h2>Events</h2><ul id="events"><li class="empty">None yet.</li></ul></section>
 </main><script>
 const $=id=>document.getElementById(id);let lastImg=null;
+{const th=new URLSearchParams(location.search).get('theme');if(th==='dark'||th==='light')document.documentElement.setAttribute('data-theme',th);}
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
 function plot(cv,series,colors,lo,hi){const r=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
 cv.width=w*r;cv.height=h*r;const g=cv.getContext('2d');g.scale(r,r);g.clearRect(0,0,w,h);
 g.strokeStyle=css('--line');g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();
 if(!series[0].length){g.fillStyle=css('--muted');g.fillText('waiting for telemetry',10,20);return}
 let mn=lo,mx=hi;if(mn===undefined){mn=Infinity;mx=-Infinity;series.forEach(s=>s.forEach(v=>{mn=Math.min(mn,v);mx=Math.max(mx,v)}));}
-if(mx-mn<1e-6){mx+=1;mn-=1}series.forEach((s,i)=>{g.strokeStyle=css(colors[i]);g.beginPath();
+if(mx-mn<1e-6){mx+=1;mn-=1}if(lo===undefined){const pad=0.08*(mx-mn);mx+=pad;mn-=pad}series.forEach((s,i)=>{g.strokeStyle=css(colors[i]);g.beginPath();
 s.forEach((v,j)=>{const x=j*w/Math.max(1,s.length-1),y=h-(v-mn)/(mx-mn)*h;j?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()});
 g.fillStyle=css('--muted');g.fillText(mx.toFixed(2),4,12);g.fillText(mn.toFixed(2),4,h-4)}
 function li(items,fmt){return items.length?items.slice().reverse().map(fmt).join(''):'<li class="empty">None yet.</li>'}
@@ -125,13 +129,14 @@ def make_handler(rt: Any) -> type[BaseHTTPRequestHandler]:
             self.wfile.write(body)
 
         def do_GET(self) -> None:  # noqa: N802
-            if self.path == "/" or self.path.startswith("/index"):
+            path = urlsplit(self.path).path
+            if path == "/" or path.startswith("/index"):
                 self._send(200, PAGE.encode(), "text/html; charset=utf-8")
-            elif self.path.startswith("/api/state"):
+            elif path == "/api/state":
                 self._send(200, json.dumps(state_of(rt), default=str).encode(), "application/json")
-            elif self.path.startswith("/api/image/"):
+            elif path.startswith("/api/image/"):
                 try:
-                    tid = int(self.path.split("/")[3].split("?")[0])
+                    tid = int(path.split("/")[3])
                 except (IndexError, ValueError):
                     self._send(400, b"bad image id", "text/plain")
                     return
@@ -146,7 +151,7 @@ def make_handler(rt: Any) -> type[BaseHTTPRequestHandler]:
                 self._send(404, b"not found", "text/plain")
 
         def do_POST(self) -> None:  # noqa: N802
-            if not self.path.startswith("/api/tc"):
+            if urlsplit(self.path).path != "/api/tc":
                 self._send(404, b"not found", "text/plain")
                 return
             try:
