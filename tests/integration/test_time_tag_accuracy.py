@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -22,7 +23,10 @@ from .test_e2e import _start_sockets, _wait
 
 RELEASE_TOL_S = 0.030
 EXPOSURE_TOL_S = 0.060
-EVIDENCE = Path(__file__).resolve().parents[2] / "docs" / "evidence" / "time_tag_localhost.json"
+_REPO = Path(__file__).resolve().parents[2]
+# committed evidence is rewritten only on request (PC_WRITE_EVIDENCE=1); normal runs write under reports/
+_EV_DIR = _REPO / "docs" / "evidence" if os.environ.get("PC_WRITE_EVIDENCE") else _REPO / "reports"
+EVIDENCE = _EV_DIR / "time_tag_localhost.json"
 
 
 def test_virtual_clock_now_plus_15(tmp_path):
