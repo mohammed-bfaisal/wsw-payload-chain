@@ -1,0 +1,80 @@
+[
+ {
+  "label": "LOCALHOST",
+  "config": "exclusive, direct, payload bucket",
+  "rate_hz": 1.0,
+  "period_s": 1.0,
+  "before_s": 0.9981038570404053,
+  "during_s": 2.9130098819732666,
+  "after_s": 1.0049333572387695,
+  "transfer_s": 2.091309070587158,
+  "sha_ok": true,
+  "target_met": null,
+  "ratio": 2.9130098819732666
+ },
+ {
+  "label": "LOCALHOST",
+  "config": "exclusive, direct, payload bucket",
+  "rate_hz": 2.0,
+  "period_s": 0.5,
+  "before_s": 0.5141689777374268,
+  "during_s": 2.2750327587127686,
+  "after_s": 0.5111970901489258,
+  "transfer_s": 2.1308937072753906,
+  "sha_ok": true,
+  "target_met": null,
+  "ratio": 4.550065517425537
+ },
+ {
+  "label": "LOCALHOST",
+  "config": "exclusive, direct, payload bucket",
+  "rate_hz": 5.0,
+  "period_s": 0.2,
+  "before_s": 0.23304414749145508,
+  "during_s": 2.1801939010620117,
+  "after_s": 0.2088334560394287,
+  "transfer_s": 2.1144769191741943,
+  "sha_ok": true,
+  "target_met": null,
+  "ratio": 10.900969505310059
+ },
+ {
+  "label": "LOCALHOST",
+  "config": "dual, direct, payload bucket",
+  "rate_hz": 1.0,
+  "period_s": 1.0,
+  "before_s": 1.0088636875152588,
+  "during_s": 1.0095751285552979,
+  "after_s": 1.0112287998199463,
+  "transfer_s": 2.133476495742798,
+  "sha_ok": true,
+  "target_met": true,
+  "ratio": 1.0095751285552979
+ },
+ {
+  "label": "LOCALHOST",
+  "config": "dual, direct, payload bucket",
+  "rate_hz": 2.0,
+  "period_s": 0.5,
+  "before_s": 0.5014145374298096,
+  "during_s": 0.5126104354858398,
+  "after_s": 0.5039277076721191,
+  "transfer_s": 2.1036734580993652,
+  "sha_ok": true,
+  "target_met": true,
+  "ratio": 1.0252208709716797
+ },
+ {
+  "label": "LOCALHOST",
+  "config": "dual, direct, payload bucket",
+  "rate_hz": 5.0,
+  "period_s": 0.2,
+  "before_s": 0.24968862533569336,
+  "during_s": 0.20638537406921387,
+  "after_s": 0.20624446868896484,
+  "transfer_s": 2.1026508808135986,
+  "sha_ok": true,
+  "target_met": true,
+  "ratio": 1.0319268703460693
+ }
+]
