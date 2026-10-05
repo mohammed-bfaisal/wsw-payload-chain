@@ -1,0 +1,12 @@
+{
+ "label": "LOCALHOST (three runtimes, one Windows laptop, real clock)",
+ "ahead_s": 15.0,
+ "release_err_s": 0.0001590251922607422,
+ "exposure_err_s": 0.0020499229431152344,
+ "adcs_to_exposure_s": 0.0018908977508544922,
+ "measured_utc": 1791209885.31942,
+ "tolerance": {
+  "release_s": 0.03,
+  "exposure_s": 0.06
+ }
+}
