@@ -42,3 +42,24 @@ python -m pytest -q -s tests/perf/test_tm_gap.py             # prints the teleme
 ```
 
 Licence: MIT. NASA material is used as design reference only; see docs/NASA_PROVENANCE.yaml.
+
+## Digital twin (wsw-satsim), optional
+
+With `..\wsw-satsim\src` on `PYTHONPATH` (ports from `config/satsim_endpoints.json`, made by
+`satsim endpoints --write config/satsim_endpoints.json`):
+
+```powershell
+python -m payload_chain probe                  # satsim seam probe on a private e03 twin (TWIN)
+python -m pytest -q tests/satsim               # link client, twin camera, time tag on twin clock, T4/T5/T8
+python -m payload_chain sweep                  # T5 profile sweep (docs/TWIN_SENSITIVITY.md)
+```
+
+`config/site.yaml`: `camera.driver: twin` (twin's payload link; capture triggered by TC(8,1)/2 over the CLTU
+uplink) or `replay` (committed golden twin dataset, no satsim needed); `adcs.driver: twin` (BNO055 via satsim's
+HAL, read-only) or `replay` / `csv`. The whole suite passes without satsim: `PC_NO_SATSIM=1 python -m pytest -q`.
+Twin needs that the twin lacks are in docs/SATSIM_REQUESTS.md (E3-01..05).
+
+## Docs
+
+docs/CHANNEL_NEGOTIATION.md, docs/LINK_SCHEMA.md, docs/DEMO_SCRIPT.md, docs/HARDWARE_DAY_wsw-payload-chain.md,
+docs/TWIN_SENSITIVITY.md, docs/NASA_PROVENANCE.yaml, docs/NASA_PLAN_PROGRESS.md, docs/evidence/.

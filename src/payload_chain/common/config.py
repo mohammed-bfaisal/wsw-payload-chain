@@ -38,7 +38,7 @@ class ChainParams:
     chunk_rate_bps: float = 400_000.0  # token-bucket cap for image bytes on the shared channel
     chunk_burst_bytes: int = 8192
     tm_rate_hz: float = 2.0
-    nak_timeout_s: float = 0.6         # receiver: no progress for this long -> NAK with the gap list
+    nak_timeout_s: float = 0.3         # receiver: no progress this long -> NAK (T5 worst-case choice)
     eof_timeout_s: float = 1.0         # sender: no FIN/NAK this long after EOF -> resend EOF
     max_nak_rounds: int = 25
     transfer_timeout_s: float = 120.0  # whole transfer; past this it is reported FAILED (unrecoverable)

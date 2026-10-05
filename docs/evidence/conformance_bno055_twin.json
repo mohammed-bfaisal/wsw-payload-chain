@@ -1,0 +1,14 @@
+{
+ "label": "TWIN",
+ "scores": {
+  "protocol": 100,
+  "units": 100,
+  "statistics": 100,
+  "timing": 100,
+  "faults": 100,
+  "physics": 100
+ },
+ "passed": true,
+ "driver": "twin",
+ "basis": "satsim conformance suite, twin driver, in-process (no real trace yet)"
+}

@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import json
 import os
+import random
 import socket
 import subprocess
 import sys
@@ -31,11 +32,14 @@ ROOT = Path(__file__).resolve().parents[1]
 def free_port() -> int:
     """A port that is free for BOTH TCP and UDP right now (the downlink port is UDP in udp mode; Windows can
     refuse a UDP bind on a port that TCP accepted - WinError 10013 on excluded/reserved ranges)."""
-    for _ in range(50):
-        with socket.socket() as s:
-            s.bind(("127.0.0.1", 0))
-            port = int(s.getsockname()[1])
+    rng = random.Random()
+    for _ in range(200):
+        # random, outside the OS ephemeral range: Windows hands out ephemeral ports almost sequentially, so
+        # consecutive picks can all land in adjacent excluded blocks (netsh ... excludedportrange)
+        port = rng.randint(20000, 40000)
         try:
+            with socket.socket() as s:
+                s.bind(("127.0.0.1", port))
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as u:
                 u.bind(("127.0.0.1", port))
         except OSError:

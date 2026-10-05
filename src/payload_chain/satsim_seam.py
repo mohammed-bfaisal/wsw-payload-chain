@@ -60,8 +60,12 @@ def _given_twin(twin: Any) -> str:
     try:
         if not client.wait_connected(5.0):
             raise AssertionError("could not connect to the payload link")
-        srv.request_capture()               # what the twin's TC(8,1) function 2 does
-        job = client.wait_job(10.0)
+        job = None
+        for _ in range(3):                  # the WiFi model may lose a job (loss ~1 %): ask again
+            srv.request_capture()           # what the twin's TC(8,1) function 2 does
+            job = client.wait_job(4.0)
+            if job is not None:
+                break
     finally:
         client.stop()
         srv.stop()
@@ -92,7 +96,12 @@ def _private_e03() -> str:
                     released = r
         if released is None or released.t_released is None:
             raise AssertionError("time tag not released")
-        job = client.wait_job(10.0)
+        job = client.wait_job(4.0)
+        for _ in range(2):                  # job lost on the modelled WiFi: capture again (reported in detail)
+            if job is not None:
+                break
+            pt.capture_now()
+            job = client.wait_job(4.0)
     finally:
         client.stop()
         pt.close()
@@ -100,7 +109,7 @@ def _private_e03() -> str:
     if not 0.0 <= err <= STEP_S + 1e-6:
         raise AssertionError(f"release error {err * 1000:.1f} ms")
     if job is None or job.jpeg is None:
-        raise AssertionError("no capture job with JPEG after release")
+        raise AssertionError(f"no capture job with JPEG after release (link lost {pt.srv.lost})")
     return (f"e03 TWIN: now+15 s released {err * 1000:.1f} ms after tag (step {STEP_S * 1000:.0f} ms), "
             f"job t_exposure {job.t_exposure:.2f} (tag {released.time_tag:.2f}), JPEG {len(job.jpeg)} B + ADCS")
 

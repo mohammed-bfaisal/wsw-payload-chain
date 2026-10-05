@@ -48,3 +48,6 @@ change is noticed. Missing required keys raise `SchemaError` (counted in `schema
   `jitter_s`, `loss` (`link.0`).
 * What the link does NOT carry: time-tagged commands, channel negotiation, or a payload -> ground image
   downlink. See docs/SATSIM_REQUESTS.md (E3-01, E3-02); our chain does those itself.
+* One serve loop per TCP connection, all draining one shared outbox: a second client connected to
+  `payload_link` (even a port probe through a proxy) competes for capture jobs. Connect exactly one payload
+  computer; readiness checks must not open sessions.

@@ -35,7 +35,7 @@ tabletop WiFi. Nothing in `src/` changes. Run the steps in order; each has a pas
 
 ## 5. Twin vs real
 
-13. `python scripts/twin_vs_real.py docs/evidence/twin_e03.json docs/evidence/real/` prints
+13. `python scripts/twin_vs_real.py docs/evidence/twin_ground_rx docs/evidence/real` prints
     `quantity | twin | real | ratio | verdict` with NOT MEASURED in empty cells.
 14. Re-run the T5 sweep with the measured link numbers (latency, jitter, loss from the real ground logs):
     `python -m payload_chain sweep --latency <s> --jitter <s> --loss <p>`.

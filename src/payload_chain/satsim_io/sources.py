@@ -45,18 +45,25 @@ class TwinLinkCamera:
 
     name = "twin-link"
 
-    def __init__(self, client: PayloadLinkClient, trigger: Callable[[], Any], timeout_s: float = 10.0) -> None:
-        self.client, self.trigger, self.timeout_s = client, trigger, timeout_s
+    def __init__(self, client: PayloadLinkClient, trigger: Callable[[], Any], timeout_s: float = 4.0,
+                 attempts: int = 3) -> None:
+        self.client, self.trigger, self.timeout_s, self.attempts = client, trigger, timeout_s, attempts
         self.last_id: int | None = None
+        self.retries = 0
 
     def capture(self, t: float) -> CapturedImage:
-        self.trigger()
-        job = self.client.wait_job(self.timeout_s, self.last_id)
-        if job is None:
-            raise TimeoutError(f"no capture job on the payload link within {self.timeout_s:.0f} s "
-                               f"(drops {self.client.drops}, schema errors {self.client.schema_errors[-1:]})")
-        self.last_id = job.id
-        return job_image(job, "TWIN")
+        """Trigger and wait; the WiFi model can lose a job (no request-again message exists), so a capture that
+        does not arrive within ``timeout_s`` is triggered again, at most ``attempts`` times."""
+        for n in range(self.attempts):
+            self.trigger()
+            job = self.client.wait_job(self.timeout_s, self.last_id)
+            if job is not None:
+                self.last_id = job.id
+                self.retries += n
+                return job_image(job, "TWIN")
+        raise TimeoutError(f"no capture job on the payload link after {self.attempts} triggers x "
+                           f"{self.timeout_s:.0f} s (drops {self.client.drops}, "
+                           f"schema errors {self.client.schema_errors[-1:]})")
 
 
 class JobsCamera:

@@ -1,0 +1,34 @@
+{
+ "schema": "wsw-payload-chain-golden-v1",
+ "source": "TWIN",
+ "sentence": "This result is from the digital twin; it has not been measured on hardware.",
+ "satsim_version": "1.0.0",
+ "satsim_commit": "33b1c46",
+ "scenario": "e03_payload_chain",
+ "seed": 31,
+ "profile": "nominal",
+ "recorded_utc": "2026-10-05T14:41:06Z",
+ "recorder": "scripts/record_golden.py",
+ "jobs": 3,
+ "releases": [
+  {
+   "cmd_number": 1,
+   "t_tag": 15.0,
+   "t_release": 15.0,
+   "err_s": 0.0
+  },
+  {
+   "cmd_number": 2,
+   "t_tag": 17.0,
+   "t_release": 17.000000000000156,
+   "err_s": 1.5631940186722204e-13
+  },
+  {
+   "cmd_number": 3,
+   "t_tag": 19.0,
+   "t_release": 19.00000000000047,
+   "err_s": 4.689582056016661e-13
+  }
+ ],
+ "notes": "jobs read from the twin's payload_link as the payload computer; ADCS = twin attitude state"
+}
