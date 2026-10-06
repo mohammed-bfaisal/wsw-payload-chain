@@ -4,8 +4,10 @@
   ephemeral port, so tests never touch the shared twin's ports or state.
 * ``TwinClock``: our ``Clock`` protocol on the twin's simulated time (``sleep`` advances the twin).
 * ``capture_tc`` / ``CltuTrigger``: TC(8,1) function 2 (capture now), executed in-process or sent as a CLTU to
-  the twin's ``cltu_uplink`` port. The twin has no time-tag path for it on the CLTU link (no (11,4) handler, see
-  docs/SATSIM_REQUESTS.md E3-01), so our OBC keeps the time tag and sends the immediate TC at release.
+  the twin's ``cltu_uplink`` port (used when OUR OBC holds the time tag and releases the capture itself).
+* ``CltuTimeTag``: PUS (11,4) carrying TC(8,1)/2 with an absolute release time, sent as a CLTU: the twin's OWN
+  onboard schedule holds the tag and releases the capture (satsim d520265, docs/SATSIM_REQUESTS.md E3-01). This
+  replaced the round-1 shim in which our OBC was the only place a time tag could live on the socket path.
 """
 
 from __future__ import annotations
@@ -145,14 +147,46 @@ class CltuTrigger:
         self.host, self.port = host, port
         self.seq = 0
 
-    def __call__(self) -> dict[str, Any]:
+    def _send(self, app_data: bytes) -> dict[str, Any]:
         need_satsim()
         from satsim.links import ccsds
 
         self.seq = (self.seq + 1) & 0xFF
-        pkt = ccsds.build_space_packet(APID, self.seq, TC_CAPTURE, tc=True)
+        pkt = ccsds.build_space_packet(APID, self.seq, app_data, tc=True)
         cltu = ccsds.build_cltu(ccsds.build_tc_frame(SCID, 0, self.seq, pkt))
         with socket.create_connection((self.host, self.port), timeout=5.0) as s, s.makefile("rb") as f:
             s.sendall(cltu)
             reply: dict[str, Any] = json.loads(f.readline() or b"{}")
             return reply
+
+    def __call__(self) -> dict[str, Any]:
+        return self._send(TC_CAPTURE)
+
+
+def time_tag_app_data(release_s: float, inner_seq: int = 1) -> bytes:
+    """PUS secondary header + (11,4) application data: N=1, CUC(4+2) release time (twin s), TC(8,1)/2 packet.
+
+    Same layout as satsim's ``links/time_tag.py::build_11_4`` (re-implemented here so the bytes we send are ours
+    and checked against theirs in tests/satsim/test_satsim_followup.py)."""
+    import struct
+
+    need_satsim()
+    from satsim.links import ccsds
+
+    inner = ccsds.build_space_packet(APID, inner_seq & 0x3FFF, TC_CAPTURE, tc=True)
+    coarse = int(release_s)
+    fine = int(round((release_s - coarse) * 65536)) & 0xFFFF
+    if fine == 0 and release_s - coarse > 0.5:               # rounding carried into the next second
+        coarse += 1
+    return bytes([0x29, 11, 4, 1]) + struct.pack(">IH", coarse, fine) + inner
+
+
+class CltuTimeTag(CltuTrigger):
+    """PUS (11,4)[TC(8,1)/2, release_s] as a CLTU: the twin's onboard schedule holds the time tag (E3-01).
+
+    The release time is twin time (s). The twin answers with the receiver's verdict; acceptance or refusal of
+    the (11,4) itself arrives as PUS service 1 TM on the twin's downlink (a tag in the past is refused there with
+    "invalid time"). CUC fine time is 1/65536 s, so the tag is quantised to 15 us."""
+
+    def schedule(self, release_s: float) -> dict[str, Any]:
+        return self._send(time_tag_app_data(release_s, self.seq + 1))

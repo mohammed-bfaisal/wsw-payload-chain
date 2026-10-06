@@ -4,7 +4,9 @@ Camera drivers (``config/site.yaml`` ``camera.driver``):
   twin    ``camera.twin_mode: link`` (default) - the twin is the spacecraft: at capture we send TC(8,1)/2 to its
           ``cltu_uplink`` and receive the capture job (JPEG + ADCS at exposure) on ``payload_link``, exactly the
           interface the payload computer has on the real link; ``mjpeg`` - read-only frames from ``camera_mjpeg``
-          through satsim's HAL (``satsim_client.kit.connect("camera")``).
+          through satsim's HAL (``satsim_client.kit.connect("camera")``); ``schedule`` - the tag is sent to the
+          twin as PUS (11,4) and its onboard schedule releases the capture (E3-01, satsim d520265; attach
+          ``TwinScheduleCamera.on_tag`` to ``ObcCore.tag_listeners`` in the same process).
   replay  frames from the committed golden dataset (``fixtures/golden_e03``), no satsim needed.
 ADCS drivers (``adcs.driver``):
   twin    the twin's BNO055 through satsim's HAL (register reads only: quaternion + gyro); on hardware day the same
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 import json
 import struct
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -64,6 +67,67 @@ class TwinLinkCamera:
         raise TimeoutError(f"no capture job on the payload link after {self.attempts} triggers x "
                            f"{self.timeout_s:.0f} s (drops {self.client.drops}, "
                            f"schema errors {self.client.schema_errors[-1:]})")
+
+
+class TwinScheduleCamera:
+    """Time tags held by the twin's OWN onboard schedule (E3-01, satsim d520265).
+
+    Attach ``on_tag`` to ``ObcCore.tag_listeners``: when our OBC accepts (or reschedules) a time-tagged capture,
+    the same tag is sent to the twin as PUS (11,4)[TC(8,1)/2, release] on ``cltu_uplink``; the twin releases the
+    capture itself and the job (JPEG + ADCS at exposure) arrives on ``payload_link``. At our own release
+    ``capture(t)`` only waits for the job whose ``t_exposure`` matches the tag (within ``match_s``) - no immediate
+    trigger, so the exposure time is the twin's schedule's, not our OBC's.
+
+    ``to_twin(t)`` maps our clock to twin time (identity when the chain runs on ``TwinClock``). The twin has no
+    (11,x) delete, so a CANCEL or RESCHEDULE leaves the old twin entry in place: its job arrives and is discarded
+    here (counted in ``discarded``). If the matching job is lost (the WiFi model loses ~1 %; there is no
+    request-again message) the camera falls back to an immediate TC(8,1)/2 and says so in the image metadata
+    (``time_tag_holder: "fallback-immediate"``)."""
+
+    name = "twin-schedule"
+
+    def __init__(self, client: PayloadLinkClient, tagger: Any, to_twin: Callable[[float], float] | None = None,
+                 trigger: Callable[[], Any] | None = None, timeout_s: float = 4.0, match_s: float = 0.05) -> None:
+        self.client, self.tagger, self.trigger = client, tagger, trigger
+        self.to_twin = to_twin or (lambda t: t)
+        self.timeout_s, self.match_s = timeout_s, match_s
+        self.expected: dict[int, float] = {}            # cmd_number -> twin release time
+        self.replies: list[dict[str, Any]] = []
+        self.discarded = 0
+        self.fallbacks = 0
+
+    def on_tag(self, kind: str, e: Any, now: float) -> None:
+        if kind == "cancel" or e.status != "PENDING":
+            self.expected.pop(e.cmd_number, None)
+            return
+        rel = float(self.to_twin(e.time_tag))
+        reply = self.tagger.schedule(rel)
+        self.replies.append({"cmd_number": e.cmd_number, "release_twin": rel, **reply})
+        if not reply.get("ok"):
+            raise RuntimeError(f"twin refused the (11,4) CLTU: {reply.get('stage')} {reply.get('detail')}")
+        self.expected[e.cmd_number] = rel
+
+    def capture(self, t: float) -> CapturedImage:
+        want = float(self.to_twin(t))
+        end = time.monotonic() + self.timeout_s
+        while (left := end - time.monotonic()) > 0:
+            job = self.client.wait_job(left)
+            if job is None:
+                break
+            if abs(job.t_exposure - want) <= self.match_s:
+                for k, v in list(self.expected.items()):
+                    if abs(v - job.t_exposure) <= self.match_s:
+                        del self.expected[k]
+                img = job_image(job, "TWIN")
+                img.meta.update(time_tag_holder="twin-onboard-schedule", t_release_twin=want)
+                return img
+            self.discarded += 1                           # a cancelled / rescheduled twin entry, or a stale job
+        if self.trigger is None:
+            raise TimeoutError(f"no capture job with t_exposure {want:.3f} on the payload link")
+        self.fallbacks += 1
+        img = TwinLinkCamera(self.client, self.trigger, self.timeout_s).capture(t)
+        img.meta.update(time_tag_holder="fallback-immediate")
+        return img
 
 
 class JobsCamera:
@@ -171,7 +235,12 @@ def make_camera(driver: str, cfg: dict[str, Any], root: Path) -> Any:
         return HalMjpegCamera(dev)
     client = PayloadLinkClient(*endpoints.endpoint("payload_link")).start()
     client.wait_connected(5.0)
-    return TwinLinkCamera(client, CltuTrigger(*endpoints.endpoint("cltu_uplink")))
+    trigger = CltuTrigger(*endpoints.endpoint("cltu_uplink"))
+    if cfg.get("twin_mode") == "schedule":         # E3-01: the twin's onboard schedule holds the tag (11,4)
+        from .twin import CltuTimeTag
+
+        return TwinScheduleCamera(client, CltuTimeTag(*endpoints.endpoint("cltu_uplink")), trigger=trigger)
+    return TwinLinkCamera(client, trigger)
 
 
 def make_adcs(driver: str, cfg: dict[str, Any], root: Path) -> Any:

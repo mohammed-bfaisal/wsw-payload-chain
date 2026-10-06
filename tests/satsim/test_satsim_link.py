@@ -88,7 +88,7 @@ def test_time_tag_on_twin_clock(ptwin, client):
     job = client.wait_job(4)
     assert job is not None or ptwin.srv.lost > 0, "job neither delivered nor counted lost"
     if job is not None:
-        assert abs(job.t_exposure - e.time_tag) <= 0.0201   # twin stamps one step early (E3-03)
+        assert abs(job.t_exposure - e.time_tag) <= 0.0101   # E3-03 fixed in satsim 7818249 (was one step early)
 
 
 def test_wifi_roam_reconnects_and_delivers(tmp_path):

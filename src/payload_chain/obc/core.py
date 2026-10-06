@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 from collections import deque
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +57,10 @@ class ObcCore:
         self.events: deque[dict[str, Any]] = deque(maxlen=200)
         self.payload_seen: float | None = None
         self.stats = {"tc": 0, "tc_rejected": 0, "hk": 0, "hk_deferred": 0, "fwd_file": 0}
+        # Called as listener(event, entry, now) for "insert" / "reschedule" / "cancel" of a time-tagged capture.
+        # Used by satsim_io.sources.TwinScheduleCamera to mirror the tag into the twin's own onboard schedule
+        # (PUS (11,4) on the CLTU uplink, E3-01). A listener failure is reported as an event, never raised.
+        self.tag_listeners: list[Callable[[str, AtsEntry, float], None]] = []
 
     # ------------------------------------------------------------------ helpers
     def _stamp(self, dest: str, f: Frame, now: float) -> Frame:
@@ -78,6 +83,13 @@ class ObcCore:
         rec = {"t": now, "src": "obc", "level": level, "text": text, **kw}
         self.events.append(rec)
         self._to_ground(Frame.of(MsgType.EVENT, rec), now)
+
+    def _tag_event(self, kind: str, e: AtsEntry, now: float) -> None:
+        for fn in self.tag_listeners:
+            try:
+                fn(kind, e, now)
+            except Exception as ex:  # noqa: BLE001 - a mirror failure must not stop the OBC's own schedule
+                self._event(now, f"time-tag mirror failed: {ex}", level="warn", cmd_number=e.cmd_number)
 
     def _ack(self, now: float, tc_seq: int, op: str, ok: bool, stage: str, **kw: Any) -> None:
         self._to_ground(Frame.of(MsgType.TC_ACK, {"tc_seq": tc_seq, "op": op, "ok": ok, "stage": stage, **kw}), now)
@@ -143,14 +155,17 @@ class ObcCore:
             else:
                 self._ack(now, tc_seq, op, True, "accepted", cmd_number=e.cmd_number, t_tag=e.time_tag,
                           in_s=round(e.time_tag - now, 3))
+                self._tag_event("insert", e, now)
         elif op == "CANCEL":
             e = self.sched.cancel(int(tc["cmd_number"]))
             self._ack(now, tc_seq, op, True, "cancelled", cmd_number=e.cmd_number)
+            self._tag_event("cancel", e, now)
         elif op == "RESCHEDULE":
             spec = {k: tc[k] for k in ("rel_s", "abs_t") if k in tc}
             e = self.sched.reschedule(int(tc["cmd_number"]), spec, now)
             self._ack(now, tc_seq, op, e.status != "SKIPPED", "rescheduled" if e.status != "SKIPPED" else "skipped",
                       cmd_number=e.cmd_number, t_tag=e.time_tag, note=e.note)
+            self._tag_event("reschedule", e, now)
         elif op == "PING":
             self._ack(now, tc_seq, op, True, "executed", obc_time=now, boot=self.boot_count)
         elif op == "SET_TM_RATE":
