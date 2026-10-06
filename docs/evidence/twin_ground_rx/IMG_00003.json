@@ -1,0 +1,66 @@
+{
+ "tid": 3,
+ "state": "COMPLETE",
+ "reason": "",
+ "name": "IMG_00003.jpg",
+ "size": 151141,
+ "sha256": "7df6b91f9c7e8c2ab933caabef5ac69a9554109243ea9e771da0f5b950d2c32e",
+ "sha256_sent": "7df6b91f9c7e8c2ab933caabef5ac69a9554109243ea9e771da0f5b950d2c32e",
+ "t_complete": 1000007.9420003772,
+ "t_start": 1000007.3140003474,
+ "duration_s": 0.6280000298283994,
+ "nak_rounds": 0,
+ "duplicates": 0,
+ "adcs": {
+  "extra": {},
+  "mode": "synthetic_tumble",
+  "q": [
+   0.9954341762114062,
+   0.019138969775027447,
+   0.02870845466254117,
+   0.08899620945387762
+  ],
+  "source": "SIMULATED",
+  "t": 1000007.3030003469,
+  "w_dps": [
+   0.30076793861678297,
+   0.45115190792517446,
+   1.3985709145680407
+  ]
+ },
+ "adcs_dt_s": 0.0010000000474974513,
+ "adcs_source": "SIMULATED",
+ "camera": {
+  "backend": "satsim-twin",
+  "blur_px": 0.0,
+  "exposure_us": 4223.945787151368,
+  "gsd_m": 811.2460650860507,
+  "t_exposure_twin": 0.0,
+  "twin_adcs": {
+   "extra": {
+    "pointing_err_deg": null
+   },
+   "mode": "nadir",
+   "q": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source": "TWIN",
+   "t": 0.0,
+   "w_dps": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "twin_job_id": 3
+ },
+ "cmd_number": 3,
+ "image_source": "TWIN",
+ "t_exposure": 1000007.3040003469,
+ "t_release": 1000007.3030003469,
+ "t_tag": 1000007.3030000144,
+ "label": "TWIN image (satsim payload link) through the SIMULATED chain"
+}

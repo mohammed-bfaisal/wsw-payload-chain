@@ -1,0 +1,37 @@
+# wsw-payload-chain configuration. Moving from one laptop to three machines = switch `profile` to `hardware`
+# and put the real addresses in it (docs/HARDWARE_DAY_wsw-payload-chain.md). Nothing else changes.
+profile: localhost
+
+profiles:
+  localhost:            # all three processes on one laptop
+    obc:    {host: 127.0.0.1, tmtc_port: 7841, bus_port: 7842}
+    ground: {host: 127.0.0.1, downlink_port: 7843, web_port: 7844}
+    bind_host: 127.0.0.1
+  hardware:             # hardware day: three machines on the tabletop WiFi (addresses are placeholders)
+    obc:    {host: 192.168.4.10, tmtc_port: 7841, bus_port: 7842}
+    ground: {host: 192.168.4.2, downlink_port: 7843, web_port: 7844}
+    bind_host: 0.0.0.0
+
+chain:
+  channel_mode: dual        # exclusive = challenge steps 4-6 literally (TM paused); dual = bonus (TM never stops)
+  image_route: direct       # direct: payload radio -> ground; via_obc: payload -> OBC priority mux -> ground
+  image_transport: tcp      # tcp | udp for the direct image path
+  chunk_size: 1024
+  chunk_rate_bps: 400000
+  chunk_burst_bytes: 8192
+  tm_rate_hz: 2
+  nak_timeout_s: 0.3        # chosen by the worst case of the T5 profile sweep (docs/evidence/twin_sensitivity.json)
+  eof_timeout_s: 1.0
+  max_nak_rounds: 25
+  transfer_timeout_s: 120
+  grant_max_s: 60
+  grant_idle_s: 5
+  request_retry_s: 1.0
+  max_cmd_pend_s: 10
+  time_tag_timeout_s: 0
+  exposure_lead_s: 0
+  hk_backlog: 600
+
+storage_dir: runtime/payload_sd     # the payload computer's "memory card"
+ground_dir: runtime/ground_rx
+obc_state_dir: runtime/obc_state

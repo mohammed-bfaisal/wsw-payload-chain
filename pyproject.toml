@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wsw-payload-chain"
+version = "0.1.0"
+description = "WSW 2026 Experiment 3: ground -> OBC -> payload computer -> image back to ground, as three processes."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = ["PyYAML>=6"]
+
+[project.optional-dependencies]
+webcam = ["opencv-python-headless>=4.8"]
+dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.8"]
+# satsim (the WSW digital twin) is optional and is never installed by this package:
+# put ..\wsw-satsim\src on PYTHONPATH (see docs/ENV_NOTES.md).
+
+[project.scripts]
+payload-chain = "payload_chain.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = [
+    "satsim: needs the wsw-satsim package (skips with a reason when absent)",
+    "slow: long run (real-clock 15 s time tag, sweeps); deselect with -m 'not slow'",
+    "perf: telemetry-gap measurement table",
+]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src/payload_chain"]
+strict = true
+ignore_missing_imports = true
+# satsim_io and the optional camera backends talk to untyped third-party code
+[[tool.mypy.overrides]]
+module = ["payload_chain.satsim_io.*", "payload_chain.payload.camera", "payload_chain.ground.web"]
+disallow_untyped_calls = false
+warn_return_any = false

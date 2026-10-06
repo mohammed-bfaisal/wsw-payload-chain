@@ -1,0 +1,48 @@
+{
+ "label": "LOCALHOST (real clock, one Windows laptop)",
+ "ahead_s": 15.0,
+ "trials": [
+  {
+   "release_err_ms": 14.267444610595703,
+   "exposure_err_ms": 18.32437515258789,
+   "adcs_to_exposure_ms": 4.0569305419921875
+  },
+  {
+   "release_err_ms": 0.3249645233154297,
+   "exposure_err_ms": 2.4323463439941406,
+   "adcs_to_exposure_ms": 2.107381820678711
+  },
+  {
+   "release_err_ms": 2.645254135131836,
+   "exposure_err_ms": 4.652261734008789,
+   "adcs_to_exposure_ms": 2.007007598876953
+  },
+  {
+   "release_err_ms": 2.4225711822509766,
+   "exposure_err_ms": 4.326581954956055,
+   "adcs_to_exposure_ms": 1.9040107727050781
+  },
+  {
+   "release_err_ms": 4.276037216186523,
+   "exposure_err_ms": 6.289005279541016,
+   "adcs_to_exposure_ms": 2.012968063354492
+  }
+ ],
+ "summary": {
+  "release_err_ms": {
+   "median": 2.645254135131836,
+   "max": 14.267444610595703,
+   "min": 0.3249645233154297
+  },
+  "exposure_err_ms": {
+   "median": 4.652261734008789,
+   "max": 18.32437515258789,
+   "min": 2.4323463439941406
+  },
+  "adcs_to_exposure_ms": {
+   "median": 2.012968063354492,
+   "max": 4.0569305419921875,
+   "min": 1.9040107727050781
+  }
+ }
+}

@@ -1,0 +1,89 @@
+# NASA material used by wsw-payload-chain (PLAN_00 provenance schema). All design references; no NASA code copied.
+- id: P-payload-chain-01
+  experiment: E3
+  nasa_source: {repo: nasa/SCA, commit: "0316d36", path: fsw/src/sca_child.c, symbol: "SCA_SendCommand, SCA_ChildSleepUntilCommandTime"}
+  licence: NOSA-1.3
+  role: PORTED-IDEA
+  our_files: [src/payload_chain/obc/time_tag.py, src/payload_chain/obc/core.py]
+  summary: "Release policy for time-tagged commands: not forced -> skip if past, send when due, else sleep; forced -> send if late within the timeout; long waits chunked so a stop can interrupt them; drift logged after each wait."
+  adaptation: "Float seconds instead of whole seconds (equality becomes a 0.5 s lateness window); threading.Event instead of OS_BinSemTimedWait; 10 s chunk kept as chain.max_cmd_pend_s."
+  verification: [tests/unit/test_time_tag.py::test_skip_if_past, tests/unit/test_time_tag.py::test_forced_timeout, tests/unit/test_time_tag.py::test_chunked_wait, tests/unit/test_time_tag.py::test_chunked_wait_is_interruptible_and_logs_drift]
+  status: used
+  notes: "Read 2026-10-05: SCA_SendCommand lines 403-543, SCA_ChildSleepUntilCommandTime lines 545-605."
+- id: P-payload-chain-02
+  experiment: E3
+  nasa_source: {repo: nasa-itc/SC, commit: "6154be7", path: "fsw/src/sc_atsrq.c; fsw/tables/sc_ats1.c", symbol: "SC_BeginAts; ATS entry header {CmdNumber, TimeTag} + embedded command"}
+  licence: Apache-2.0
+  role: PORTED-IDEA
+  our_files: [src/payload_chain/obc/time_tag.py, src/payload_chain/obc/scheduler.py]
+  summary: "Absolute-time-tag entry {command number, time tag, embedded command}; when an ATS starts, entries earlier than the start time are SKIPPED."
+  adaptation: "JSON entries; relative tags resolved to absolute with the OBC clock on receipt; begin_ats also applied when the persisted queue is reloaded after an OBC restart."
+  verification: [tests/unit/test_time_tag.py::test_begin_ats_skips_past, tests/unit/test_time_tag.py::test_relative_and_absolute_tags, tests/unit/test_time_tag.py::test_persistence_across_restart, tests/integration/test_faults.py::test_obc_down_past_the_tag_reports_skip]
+  status: used
+  notes: ""
+- id: P-payload-chain-03
+  experiment: E3
+  nasa_source: {repo: nasa-itc/arducam, commit: "d123f50", path: "fsw/cfs/src/cam_child.c; fsw/cfs/src/cam_msg.h; fsw/shared/cam_device.c", symbol: "CAM_ChildTask, CAM_state, CAM_publish; CAM_STOP_CC / CAM_PAUSE_CC / CAM_RESUME_CC / CAM_TIMEOUT_CC"}
+  licence: NOSA-1.3
+  role: PORTED-IDEA
+  our_files: [src/payload_chain/payload/imaging_worker.py, src/payload_chain/obc/core.py]
+  summary: "Capture worker woken by a command (semaphore), RUN/PAUSE/STOP/TIMEOUT state checked before each step; image published as numbered packets with the total length."
+  adaptation: "Python thread + Event; camera is a pluggable backend instead of the ArduCAM SPI/I2C sequence; publishing is our chunked transfer with offsets and a whole-file CRC."
+  verification: [tests/unit/test_payload.py::test_pause_resume_stop, tests/unit/test_payload.py::test_job_timeout, tests/unit/test_payload.py::test_worker_captures_and_stores_adcs]
+  status: used
+  notes: "nasa-itc/arducam_sim was looked at for the simulated device idea only; our synthetic camera is independent."
+- id: P-payload-chain-04
+  experiment: E3
+  nasa_source: {repo: NASA-AMMOS/AIT-DSN, commit: "26cde51", path: "ait/dsn/cfdp/machines/sender1.py; ait/dsn/cfdp/machines/receiver1.py; ait/dsn/cfdp/cfdp.py", symbol: "Sender1 (Metadata, FileData, EOF PDUs), Receiver1 (segment_offset write, file checksum check)"}
+  licence: MIT
+  role: DESIGN-REFERENCE
+  our_files: [src/payload_chain/common/filexfer.py]
+  summary: "Metadata / FileData with segment offsets / EOF with file size and checksum; receiver writes each segment at its offset and checks the whole-file checksum before accepting."
+  adaptation: "Own compact PDUs over our framing (not CCSDS 727), CRC-32 whole-file check, plus a class-2-style NAK round that AIT-DSN's class 1 does not have. Called 'CFDP-inspired chunked transfer', no compliance claimed."
+  verification: [tests/unit/test_filexfer.py::test_clean_transfer_bit_identical, tests/unit/test_filexfer.py::test_crc_mismatch_reported]
+  status: used
+  notes: ""
+- id: P-payload-chain-05
+  experiment: E3
+  nasa_source: {repo: nasa/CF, commit: "a9c36d6", path: "fsw/src/cf_chunk.c; fsw/src/cf_cfdp_r.c", symbol: "CF_ChunkListAdd, CF_CFDP_R2_GapCompute, CF_CFDP_R_SendNak, CF_CFDP_R_CheckCrc"}
+  licence: Apache-2.0
+  role: PORTED-IDEA
+  our_files: [src/payload_chain/common/filexfer.py]
+  summary: "Received ranges as a merged sorted chunk list; gaps computed against the file size and sent in a NAK with a bounded segment count; CRC checked once complete."
+  adaptation: "Python list of [start, end) ranges; NAK also requests missing metadata/EOF; resume after a sender restart sends META + EOF only and lets the NAK name the gaps."
+  verification: [tests/unit/test_filexfer.py::test_chunklist_merge, tests/unit/test_filexfer.py::test_nak_round_recovers_loss, tests/unit/test_filexfer.py::test_resume_sends_only_gaps, tests/integration/test_faults.py::test_payload_crash_and_restart_resumes_from_stored_chunks]
+  status: used
+  notes: "The plan expected nasa/CF to be missing; it is cloned locally (PLAN_ADAPTATIONS.md)."
+- id: P-payload-chain-06
+  experiment: E3
+  nasa_source: {repo: nasa/fprime, commit: "55f597d", path: Svc/ComQueue/ComQueue.cpp, symbol: "ComQueue priority-sorted queue table"}
+  licence: Apache-2.0
+  role: PORTED-IDEA
+  our_files: [src/payload_chain/common/mux.py]
+  summary: "Several queues with configured priorities; the sender drains the highest-priority non-empty queue, one bounded message at a time."
+  adaptation: "Two classes (telemetry above image chunks, control in between) plus a token bucket for image bytes; FIFO mode kept as the measured baseline."
+  verification: [tests/unit/test_clock_config_mux.py::test_mux_strict_priority_over_chunks, tests/perf/test_tm_gap.py::test_tm_gap_simulated_table]
+  status: used
+  notes: "The plan expected nasa/fprime to be missing; it is cloned locally."
+- id: P-payload-chain-07
+  experiment: E3
+  nasa_source: {repo: nasa-itc/cfdp, commit: "aa5058f", path: "README.md; fsw", symbol: "DOWNLOADFILE/UPLOADFILE chunk loop"}
+  licence: none/all-rights-reserved
+  role: CITED-ONLY
+  our_files: []
+  summary: "A simplified chunk loop with no offsets and no checksum: cited only as the pattern we avoid."
+  adaptation: "Not used."
+  verification: []
+  status: rejected
+  notes: "No licence file in the clone; read and cited only."
+- id: P-payload-chain-08
+  experiment: E3
+  nasa_source: {repo: fprime-community/fprime-amsat-reference, commit: "186d47f", path: "-", symbol: "FileDownlink / CmdSequencer usage"}
+  licence: Apache-2.0
+  role: CITED-ONLY
+  our_files: []
+  summary: "Present locally; not needed beyond the ComQueue idea above."
+  adaptation: "Not used."
+  verification: []
+  status: rejected
+  notes: "fprime-dtn and fprime-hub-pattern-example are also present; not used."
