@@ -7,6 +7,11 @@ payload computer may send ``{"type": "status"}`` and gets ``{"type": "status", "
 "handovers"}``. The WiFi model roams between access points; a handover drops the TCP session, so this client
 reconnects with backoff (0.25 .. 4 s) like a real WiFi client would.
 
+Channel negotiation (satsim fcbb4e8, E3-02, opt-in): ``send()`` puts any JSON message on the link and the
+twin's answers (``channel_grant`` / ``channel_deny`` / ``downlink_ack`` / ``downlink_nack`` /
+``channel_release_ack`` / ``channel_status`` / ``channel_revoke`` / ``error``) land in ``replies``
+(``wait_reply``); ``satsim_io/channel.py`` builds the request / downlink / release protocol on top.
+
 The first 20 lines received are kept raw (``first_lines``) so a schema change shows up in the logs and tests.
 """
 
@@ -27,6 +32,8 @@ from ..obc.adcs_source import AdcsRecord
 log = logs.get("satsim.link")
 REQUIRED = {"type", "id", "t_exposure", "adcs"}
 KNOWN = REQUIRED | {"utc", "source", "target", "image_jpeg_b64", "camera", "link"}
+REPLY_TYPES = {"channel_grant", "channel_deny", "downlink_ack", "downlink_nack", "channel_release_ack",
+               "channel_status", "channel_revoke", "error"}
 
 
 class SchemaError(ValueError):
@@ -74,6 +81,7 @@ class PayloadLinkClient:
     def __init__(self, host: str, port: int, name: str = "twin-payload-link") -> None:
         self.host, self.port, self.name = host, port, name
         self.jobs: deque[CaptureJob] = deque()
+        self.replies: deque[dict[str, Any]] = deque()
         self.status: dict[str, Any] | None = None
         self.first_lines: list[str] = []
         self.schema_errors: list[str] = []
@@ -155,6 +163,8 @@ class PayloadLinkClient:
         with self._got:
             if d.get("type") == "status":
                 self.status = d
+            elif d.get("type") in REPLY_TYPES:
+                self.replies.append(d)
             else:
                 try:
                     self.jobs.append(CaptureJob.from_json(d))
@@ -163,16 +173,34 @@ class PayloadLinkClient:
                     log.warning("payload link: %s", e)
             self._got.notify_all()
 
-    def request_status(self) -> bool:
+    def send(self, msg: dict[str, Any]) -> bool:
+        """One JSON line to the twin; False when not connected (the caller retries after reconnect)."""
         with self._lock:
             s = self._sock
         if s is None:
             return False
         try:
-            s.sendall(b'{"type": "status"}\n')
+            s.sendall((json.dumps(msg) + "\n").encode())
             return True
         except OSError:
             return False
+
+    def request_status(self) -> bool:
+        return self.send({"type": "status"})
+
+    def wait_reply(self, types: set[str] | frozenset[str], timeout: float) -> dict[str, Any] | None:
+        """First reply of one of ``types`` (replies of other types stay queued); None on timeout."""
+        end = time.monotonic() + timeout
+        with self._got:
+            while True:
+                for d in list(self.replies):
+                    if d.get("type") in types:
+                        self.replies.remove(d)
+                        return d
+                left = end - time.monotonic()
+                if left <= 0:
+                    return None
+                self._got.wait(left)
 
     def wait_job(self, timeout: float, after_id: int | None = None) -> CaptureJob | None:
         end = time.monotonic() + timeout
