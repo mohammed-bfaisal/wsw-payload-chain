@@ -34,6 +34,9 @@ def main() -> int:
     ap.add_argument("--csv", default=str(ROOT / "fixtures" / "adcs_replay.csv"))
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--profile", default=None)
+    ap.add_argument("--satsim-record", default=None,
+                    help="directory written by `satsim dataset record --scenario e03_payload_chain.yaml` (E3-05, "
+                         "satsim 7818249): its truth.json payload_time_tag block is copied into dataset.json")
     a = ap.parse_args()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -78,6 +81,15 @@ def main() -> int:
             "seed": pt.seed, "profile": pt.profile, "recorded_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "recorder": "scripts/record_golden.py", "jobs": len(rows), "releases": releases,
             "notes": "jobs read from the twin's payload_link as the payload computer; ADCS = twin attitude state"}
+    if a.satsim_record:
+        truth = json.loads((Path(a.satsim_record) / "truth.json").read_text(encoding="utf-8"))
+        rec = json.loads((Path(a.satsim_record) / "dataset.json").read_text(encoding="utf-8"))
+        meta["satsim_dataset_record"] = {
+            "command": "satsim dataset record --scenario scenarios/e03_payload_chain.yaml",
+            "scenario_passed": rec.get("scenario_passed"), "output_hash": truth.get("output_hash"),
+            "seed": truth.get("seed"), "payload_time_tag": truth.get("payload_time_tag"),
+            "note": "satsim's own record has no capture jobs (no JPEG), so the jobs above come from this recorder; "
+                    "this block is the twin's own time-tag truth for the same scenario (E3-05 fixed in 7818249)"}
     (out / "dataset.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     with open(a.csv, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)

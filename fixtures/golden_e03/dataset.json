@@ -3,11 +3,11 @@
  "source": "TWIN",
  "sentence": "This result is from the digital twin; it has not been measured on hardware.",
  "satsim_version": "1.0.0",
- "satsim_commit": "33b1c46",
+ "satsim_commit": "56364df",
  "scenario": "e03_payload_chain",
  "seed": 31,
  "profile": "nominal",
- "recorded_utc": "2026-10-05T14:41:06Z",
+ "recorded_utc": "2026-10-06T04:34:06Z",
  "recorder": "scripts/record_golden.py",
  "jobs": 3,
  "releases": [
@@ -30,5 +30,25 @@
    "err_s": 4.689582056016661e-13
   }
  ],
- "notes": "jobs read from the twin's payload_link as the payload computer; ADCS = twin attitude state"
+ "notes": "jobs read from the twin's payload_link as the payload computer; ADCS = twin attitude state",
+ "satsim_dataset_record": {
+  "command": "satsim dataset record --scenario scenarios/e03_payload_chain.yaml",
+  "scenario_passed": true,
+  "output_hash": "ef4b7ec20e0691aebf8ba93ff7ffb3a6cd9bc948458045f541c115c5db20d413",
+  "seed": 31,
+  "payload_time_tag": {
+   "schedule_tc": "scheduled",
+   "acks": [
+    "2 TM"
+   ],
+   "released_early": 0,
+   "released": 1,
+   "t_release": 20.0,
+   "job_t_exposure": 20.0,
+   "job_has_jpeg": true,
+   "job_adcs": true,
+   "link": "ASSOCIATED_AP1"
+  },
+  "note": "satsim's own record has no capture jobs (no JPEG), so the jobs above come from this recorder; this block is the twin's own time-tag truth for the same scenario (E3-05 fixed in 7818249)"
+ }
 }

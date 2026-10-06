@@ -21,7 +21,7 @@ Transport: TCP, one JSON object per line (`\n`), UTF-8. The twin is the OBC side
 |---|---|---|
 | type | "capture" | required |
 | id | int | job counter (sent + lost + queued + 1) |
-| t_exposure | float s | twin simulated time of the exposure (one twin step before the schedule's release time, see E3-03) |
+| t_exposure | float s | twin simulated time of the exposure (round 1: one twin step before the schedule's release time, E3-03; since satsim 7818249 equal to the release time) |
 | utc | ISO string | twin UTC of the exposure |
 | source | "twin" | provenance; we tag TWIN |
 | adcs.q | 4 floats | attitude quaternion from the twin's attitude truth, scalar-first (w, x, y, z) as in satsim |
@@ -48,6 +48,12 @@ change is noticed. Missing required keys raise `SchemaError` (counted in `schema
   `jitter_s`, `loss` (`link.0`).
 * What the link does NOT carry: time-tagged commands, channel negotiation, or a payload -> ground image
   downlink. See docs/SATSIM_REQUESTS.md (E3-01, E3-02); our chain does those itself.
+  *Follow-up round (satsim 56364df):* time tags now reach the twin's own schedule as PUS (11,4) on
+  `cltu_uplink` (d520265, `satsim_io/twin.py::CltuTimeTag`, camera `twin_mode: schedule`), and `payload_link`
+  carries opt-in channel negotiation + downlink (fcbb4e8, MODEL): `channel_request` -> `channel_grant` /
+  `channel_deny`, `downlink` -> `downlink_ack` / `downlink_nack`, `heartbeat`, `channel_release` ->
+  `channel_release_ack`, `channel_status`, `channel_revoke` (client: `satsim_io/channel.py::TwinChannel`, which
+  reconnects and re-requests after a roaming drop). Tests: tests/satsim/test_satsim_followup.py.
 * One serve loop per TCP connection, all draining one shared outbox: a second client connected to
   `payload_link` (even a port probe through a proxy) competes for capture jobs. Connect exactly one payload
   computer; readiness checks must not open sessions.
