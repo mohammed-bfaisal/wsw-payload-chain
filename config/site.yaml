@@ -1,11 +1,15 @@
 # Device drivers (PLAN_00 Appendix T1). Hardware day: camera.driver -> libcamera (or opencv), adcs.driver -> real
 # source; for the twin: twin. One line per device.
 camera:
-  driver: synthetic        # synthetic | file | opencv | libcamera | twin | replay
+  driver: synthetic        # synthetic | file | opencv | libcamera | esp32cam_serial | twin | replay
+  serial_port: COM3        # esp32cam_serial: ESP32-CAM running firmware/esp32cam_serial
+  baud: 921600
   file_glob: fixtures/images/*.jpg
   opencv_index: 0
   replay_dir: fixtures/golden_e03
 adcs:
-  driver: synthetic        # synthetic | csv | twin | replay
+  driver: synthetic        # synthetic | csv | mpu6050 | mpu9250 | twin | replay
+  serial_port: COM4        # mpu6050|mpu9250: ESP32 + MPU6050 running firmware/esp32_mpu6050
+  rate_hz: 100
   csv_path: fixtures/adcs_replay.csv
   replay_dir: fixtures/golden_e03

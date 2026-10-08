@@ -98,9 +98,13 @@ def make_adcs(site: dict[str, Any], repo_root: Path | None = None) -> AdcsSource
         return SyntheticAdcs()
     if drv == "csv":
         return CsvAdcs(root / str(cfg.get("csv_path", "fixtures/adcs_replay.csv")))
+    if drv in ("mpu6050", "mpu9250"):
+        from .mpu9250 import Mpu9250Adcs
+
+        return Mpu9250Adcs(str(cfg.get("serial_port", "COM4")), int(cfg.get("rate_hz", 100)))
     if drv in ("twin", "replay"):
         from ..satsim_io import sources
 
         src: AdcsSource = sources.make_adcs(drv, cfg, root)
         return src
-    raise ValueError(f"unknown adcs driver {drv!r} (synthetic | csv | twin | replay)")
+    raise ValueError(f"unknown adcs driver {drv!r} (synthetic | csv | mpu6050 | mpu9250 | twin | replay)")

@@ -134,6 +134,54 @@ class LibcameraCamera:
                                                              "backend": self.name})
 
 
+class SerialEsp32Camera:
+    """ESP32-CAM on a serial port running ``firmware/esp32cam_serial`` (REAL). pyserial imported on first use.
+
+    Protocol: send ``SNAP``; reply ``IMG <n> <ms>`` line, n JPEG bytes, ``END``."""
+
+    name = "esp32cam_serial"
+
+    def __init__(self, port: str, baud: int = 921600, timeout_s: float = 5.0, serial_obj: Any = None) -> None:
+        self.port, self.baud, self.timeout_s = port, baud, timeout_s
+        self._ser = serial_obj
+        self.n = 0
+
+    def _open(self) -> Any:
+        if self._ser is None:
+            import time
+
+            import serial
+
+            self._ser = serial.Serial(self.port, self.baud, timeout=self.timeout_s)
+            time.sleep(2.0)                    # port open resets the board; wait for the camera to come up
+            self._ser.reset_input_buffer()
+        return self._ser
+
+    def capture(self, t: float) -> CapturedImage:
+        ser = self._open()
+        ser.reset_input_buffer()
+        ser.write(b"SNAP\n")
+        ser.flush()
+        for _ in range(50):                    # skip boot / comment lines until the IMG header
+            line = ser.readline().decode("utf-8", "ignore").strip()
+            if line.startswith("IMG "):
+                break
+            if line.startswith("ERR"):
+                raise RuntimeError(f"ESP32-CAM on {self.port}: {line}")
+        else:
+            raise RuntimeError(f"ESP32-CAM on {self.port}: no IMG header (flash esp32cam_serial, check port/baud)")
+        parts = line.split()
+        n, ms = int(parts[1]), float(parts[2]) if len(parts) > 2 else 0.0
+        data = ser.read(n)
+        if len(data) != n:
+            raise RuntimeError(f"ESP32-CAM: short image {len(data)}/{n} bytes")
+        if data[:2] != b"\xff\xd8" or data[-2:] != b"\xff\xd9":
+            raise RuntimeError("ESP32-CAM: data is not a complete JPEG")
+        self.n += 1
+        return CapturedImage(data, "jpg", "REAL", {"backend": self.name, "port": self.port, "bytes": n,
+                                                   "device_capture_ms": ms, "frame": self.n})
+
+
 def make_camera(site: dict[str, Any], repo_root: Path | None = None) -> Camera:
     """Build the camera named in ``config/site.yaml`` (``camera.driver``)."""
     cfg = dict(site.get("camera", {}) or {})
@@ -147,6 +195,8 @@ def make_camera(site: dict[str, Any], repo_root: Path | None = None) -> Camera:
         return OpenCvCamera(int(cfg.get("opencv_index", 0)))
     if drv == "libcamera":
         return LibcameraCamera()
+    if drv == "esp32cam_serial":
+        return SerialEsp32Camera(str(cfg.get("serial_port", "COM3")), int(cfg.get("baud", 921600)))
     if drv in ("twin", "replay"):
         from ..satsim_io import sources
 
